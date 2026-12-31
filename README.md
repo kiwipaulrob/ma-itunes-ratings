@@ -98,6 +98,44 @@ Ratings are written with the `music/ratings/set_item` API command against the
 library track's `library://track/<id>` uri, so only tracks that exist in the
 Music Assistant library are rated.
 
+## Duplicates and missing tracks
+
+**Duplicate iTunes entries.** iTunes can carry the same recording more than
+once, in two shapes:
+
+- the same location listed twice in the `.itl`;
+- two files of the same song in different folders (e.g. the album copy and a
+  compilation copy), which Music Assistant has merged into **one library
+  track** with several file mappings — both paths normalise to that track's
+  uri.
+
+Either way the pair collapses to one rating call: the extra entry is counted
+under `duplicate` in the report and **the higher star rating wins** (a 4-star
+album copy plus a 1-star compilation copy leaves the track on 4 stars). A
+track is never rated twice.
+
+**Duplicate paths on the Music Assistant side.** The path index maps each
+normalised path to one library track. A track listed through both of its
+filesystem provider mappings (`filesystem_local` `pdrive/music/...` and
+`filesystem_smb` `music/...`) normalises to the same key, so it is one track
+and gets one rating call. If two separate library tracks share a path, the
+first one wins and the other is left unrated.
+
+**Missing and unmatched tracks** are counted, never guessed at — there is no
+fuzzy title/artist matching:
+
+- `unmatched_no_key` — the iTunes location has no local library path to match
+  on. In practice these are `https://` locations (streamed podcast episodes
+  and similar); nothing is written.
+- `unmatched_not_in_library` — the location has the library root (`--root`,
+  default `music`) but no Music Assistant library track has that path: a file
+  outside the track library (podcast folders, videos), a moved or renamed
+  file, or one missing from the media share. Nothing is written: rating a
+  non-library item would add it to the library, which this tool never does.
+
+Both counters, plus `duplicate`, are in the report's `stats`
+(`report.json`).
+
 ## Limits
 
 - A rating is written to the API user the token belongs to (per-user state).
